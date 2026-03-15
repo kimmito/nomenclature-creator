@@ -1,36 +1,111 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Test Task: Форма создания номенклатуры для TableCRM
 
-## Getting Started
+Небольшое Next.js-приложение для создания карточки товара продавцом.
 
-First, run the development server:
+Проект сделан как тестовое задание: акцент на понятный UX формы, валидацию, безопасную отправку данных и аккуратную структуру кода.
+
+## Что реализовано (мой вклад)
+
+1. Собрал страницу создания номенклатуры `/nomenclature/create` с dashboard-компоновкой.
+2. Сделал большую форму с секциями:
+    - Основное
+    - Описание
+    - SEO
+    - Категория и цена
+    - Местоположение
+3. Добавил обязательную валидацию через `zod` + `react-hook-form`.
+4. Реализовал удобные состояния интерфейса:
+    - загрузка
+    - ошибки
+    - успешное создание
+5. Добавил предпросмотр payload (JSON) и карточки товара.
+6. Добавил автосохранение черновика в `localStorage` (восстановление и очистка).
+7. Реализовал вспомогательные действия для продавца:
+    - автозаполнение полей по названию
+    - генерация SEO
+    - улучшение описания
+8. Добавил расширенные поля формы:
+    - теги
+    - производитель
+    - глобальная категория
+    - QR-hash (генерируется автоматически после успешного создания)
+    - комиссия с нормализацией шага
+9. Реализовал безопасный серверный proxy-роут для интеграции с TableCRM API.
+10. Добавил серверные AI-роуты под OpenAI (опционально, включаются через env).
+
+## Технологии
+
+- Next.js (App Router)
+- TypeScript
+- shadcn/ui
+- react-hook-form
+- zod
+
+## Архитектура
+
+### Клиент
+
+- Форма находится в `components/nomenclature/create-nomenclature-form.tsx`.
+- Клиент отправляет запрос только на внутренние роуты Next.js:
+    - `/api/nomenclature`
+    - `/api/ai/*`
+
+### Сервер
+
+- `app/api/nomenclature/route.ts`:
+    - валидирует payload
+    - берет `TABLECRM_TOKEN` из env
+    - отправляет запрос в TableCRM
+    - возвращает результат в UI
+- `app/api/ai/*`:
+    - вспомогательные операции (SEO, rewrite, autofill)
+    - работают только если задан OpenAI-ключ
+
+## Безопасность
+
+Токены не отправляются из браузера напрямую.
+
+- `TABLECRM_TOKEN` используется только на сервере.
+- `OPENAI_API_KEY` используется только в серверных AI-роутах.
+
+## Локальный запуск
+
+1. Установить зависимости:
+
+```bash
+npm install
+```
+
+2. Создать/проверить `.env.local`:
+
+```dotenv
+TABLECRM_TOKEN=...
+TABLECRM_API_ENDPOINT=https://app.tablecrm.com/api/v1/nomenclature/
+NEXT_PUBLIC_NOMENCLATURE_LIST_URL=https://app.tablecrm.com/nomenclature/
+
+# Опционально (для AI-функций)
+OPENAI_API_KEY=
+OPENAI_MODEL=gpt-4o-mini
+OPENAI_BASE_URL=https://api.openai.com/v1
+```
+
+3. Запустить dev-режим:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+4. Открыть:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+`http://localhost:3000`
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Что работает без OpenAI-ключа
 
-## Learn More
+- Основная форма и создание номенклатуры в TableCRM.
+- Локальные fallback-сценарии в помощниках формы.
 
-To learn more about Next.js, take a look at the following resources:
+## Что требует OpenAI-ключ
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Генерация SEO через `/api/ai/seo`
+- Улучшение текста через `/api/ai/rewrite`
+- Автозаполнение через `/api/ai/autofill`
